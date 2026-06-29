@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- PERSONALIZAR: cambia [Tu Nombre] y [Evento] por los datos reales -->
+  <title>Muro de Invitados · [Tu Nombre] [Evento]</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Share+Tech&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --rosa:    #ff00cc;
+      --lavanda: #c084fc;
+      --azul:    #38bdf8;
+      --marino:  #1a1a3e;
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--marino);
+      color: #fff;
+      font-family: 'Share Tech', sans-serif;
+      overflow: hidden;
+    }
+
+    #canvas-bg {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    }
+
+    #app {
+      position: relative; z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      padding: 28px 32px 20px;
+      gap: 20px;
+    }
+
+    header { text-align: center; }
+    .header-eyebrow {
+      font-family: 'Pixelify Sans', sans-serif;
+      font-size: clamp(0.85rem, 1.5vw, 1.1rem);
+      letter-spacing: 0.18em;
+      color: var(--lavanda);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      opacity: 0.85;
+    }
+    .header-title {
+      font-family: 'Pixelify Sans', sans-serif;
+      font-size: clamp(2.6rem, 6vw, 5rem);
+      font-weight: 700;
+      color: var(--rosa);
+      line-height: 1;
+      letter-spacing: -0.01em;
+      text-shadow: 0 0 40px rgba(255,0,204,0.45);
+    }
+    .header-sub {
+      font-family: 'Pixelify Sans', sans-serif;
+      font-size: clamp(0.8rem, 1.2vw, 1rem);
+      letter-spacing: 0.25em;
+      color: var(--lavanda);
+      text-transform: uppercase;
+      margin-top: 6px;
+      opacity: 0.75;
+    }
+
+    #muro-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: clamp(8px, 1.2vw, 18px);
+      width: min(90vw, 900px);
+    }
+
+    .muro-cell {
+      position: relative;
+      aspect-ratio: 1;
+      border-radius: 14px;
+      overflow: hidden;
+      background: rgba(255,0,204,0.06);
+      border: 2px solid rgba(255,0,204,0.18);
+      transition: opacity 0.55s ease, transform 0.35s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    .muro-cell img {
+      width: 100%; height: 100%;
+      object-fit: cover; object-position: center top;
+      display: block;
+      image-rendering: pixelated;
+    }
+    .muro-cell.muro-fade { opacity: 0; }
+    .muro-nombre {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      padding: 28px 8px 8px;
+      background: linear-gradient(transparent, rgba(10,5,30,0.88));
+      font-size: clamp(0.62rem, 0.95vw, 0.9rem);
+      line-height: 1.15;
+      font-weight: 700;
+      color: rgba(255,255,255,0.95);
+      text-align: center;
+      overflow-wrap: anywhere;
+      letter-spacing: 0.03em;
+    }
+    .muro-empty {
+      display: flex; align-items: center; justify-content: center;
+      font-size: clamp(1.8rem, 3vw, 3rem);
+      opacity: 0.2;
+    }
+
+    footer {
+      font-family: 'Pixelify Sans', sans-serif;
+      font-size: clamp(0.7rem, 1vw, 0.9rem);
+      letter-spacing: 0.15em;
+      color: rgba(255,255,255,0.3);
+      text-transform: uppercase;
+    }
+    #contador {
+      color: rgba(192,132,252,0.65);
+      font-size: clamp(0.75rem, 1.1vw, 0.95rem);
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="canvas-bg"></canvas>
+
+<div id="app">
+  <header>
+    <div class="header-eyebrow">// muro de invitados</div>
+    <!-- PERSONALIZAR: reemplaza los placeholders -->
+    <div class="header-title">[Tu Nombre]</div>
+    <div class="header-sub">// [Evento] · [Fecha]</div>
+  </header>
+
+  <div id="muro-grid"></div>
+
+  <footer>
+    <span id="contador">Cargando...</span>
+    &nbsp;·&nbsp; [Fecha del evento]
+  </footer>
+</div>
+
+<script>
+(function () {
+  const canvas = document.getElementById('canvas-bg');
+  const ctx = canvas.getContext('2d');
+  let W, H, t = 0;
+
+  const BLOBS = [
+    [167, 139, 250, 0.55],
+    [255,   0, 204, 0.42],
+    [ 56, 189, 248, 0.32],
+    [200, 100, 255, 0.28],
+  ];
+
+  function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+  window.addEventListener('resize', resize);
+
+  function draw() {
+    t += 0.007;
+    ctx.fillStyle = 'rgb(12,12,34)';
+    ctx.fillRect(0, 0, W, H);
+    const pos = [
+      { x: (0.18 + Math.sin(t*0.7)*0.20) * W, y: (0.20 + Math.cos(t*0.5)*0.16) * H, r: 0.38 },
+      { x: (0.82 + Math.cos(t*0.6)*0.18) * W, y: (0.78 + Math.sin(t*0.55)*0.18) * H, r: 0.35 },
+      { x: (0.50 + Math.sin(t*0.85+1)*0.16) * W, y: (0.30 + Math.cos(t*0.65)*0.14) * H, r: 0.28 },
+      { x: (0.28 + Math.sin(t*0.45+2)*0.14) * W, y: (0.65 + Math.cos(t*0.75+1)*0.14) * H, r: 0.25 },
+    ];
+    for (let i = 0; i < BLOBS.length; i++) {
+      const p = pos[i], [r,g,b,a] = BLOBS[i];
+      const rad = Math.max(W, H) * p.r;
+      const grd = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad);
+      grd.addColorStop(0, `rgba(${r},${g},${b},${a})`);
+      grd.addColorStop(1, `rgba(${r},${g},${b},0)`);
+      ctx.fillStyle = grd;
+      ctx.fillRect(0, 0, W, H);
+    }
+    requestAnimationFrame(draw);
+  }
+
+  resize(); draw();
+})();
+
+(function () {
+  const GRID      = 9;
+  const ROTATIONS = [-2.5, 1.2, -1.8, 1.8, 0, -1.5, 2, -1, 2.2];
+  const SWAP_MS   = 4500;
+  const POLL_MS   = 60000;
+
+  let allPhotos = [];
+  let slotPhoto = new Array(GRID).fill(-1);
+  let photoSignature = '';
+
+  function renderEmptyCell(idx) {
+    const cell = document.getElementById(`mc-${idx}`);
+    if (!cell) return;
+    cell.className = 'muro-cell muro-empty';
+    cell.style.transform = `rotate(${ROTATIONS[idx]}deg)`;
+    cell.innerHTML = '<span>📸</span>';
+  }
+
+  function buildGrid() {
+    const grid = document.getElementById('muro-grid');
+    grid.innerHTML = '';
+    for (let i = 0; i < GRID; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'muro-cell muro-empty';
+      cell.id = `mc-${i}`;
+      grid.appendChild(cell);
+      renderEmptyCell(i);
+    }
+  }
+
+  function fillCell(idx, photo) {
+    const cell = document.getElementById(`mc-${idx}`);
+    if (!cell) return;
+    cell.className = 'muro-cell';
+    cell.style.transform = `rotate(${ROTATIONS[idx]}deg)`;
+    const img = document.createElement('img');
+    img.src = photo.url;
+    img.alt = photo.nombreCompleto || photo.nombre;
+    img.loading = 'lazy';
+    const nameDiv = document.createElement('div');
+    nameDiv.className = 'muro-nombre';
+    nameDiv.textContent = photo.nombreCompleto || photo.nombre;
+    cell.innerHTML = '';
+    cell.appendChild(img);
+    cell.appendChild(nameDiv);
+  }
+
+  function renderSlot(idx) {
+    const photoIdx = slotPhoto[idx];
+    if (photoIdx === -1) renderEmptyCell(idx);
+    else fillCell(idx, allPhotos[photoIdx]);
+  }
+
+  function populate() {
+    const photoSlots = allPhotos.slice(0, GRID).map(photo => allPhotos.indexOf(photo));
+    const blankSlots = new Array(Math.max(GRID - photoSlots.length, 0)).fill(-1);
+    const pool = [...photoSlots, ...blankSlots].sort(() => Math.random() - 0.5);
+    for (let i = 0; i < GRID; i++) { slotPhoto[i] = pool[i] ?? -1; renderSlot(i); }
+  }
+
+  function swapOne() {
+    if (!allPhotos.length) return;
+    const cellIdx = Math.floor(Math.random() * GRID);
+    if (allPhotos.length <= GRID) {
+      let otherIdx = cellIdx;
+      for (let tries = 0; tries < 12 && slotPhoto[otherIdx] === slotPhoto[cellIdx]; tries++)
+        otherIdx = Math.floor(Math.random() * GRID);
+      if (otherIdx === cellIdx || slotPhoto[otherIdx] === slotPhoto[cellIdx]) return;
+      const cell = document.getElementById(`mc-${cellIdx}`);
+      const other = document.getElementById(`mc-${otherIdx}`);
+      if (!cell || !other) return;
+      cell.classList.add('muro-fade');
+      other.classList.add('muro-fade');
+      setTimeout(() => {
+        [slotPhoto[cellIdx], slotPhoto[otherIdx]] = [slotPhoto[otherIdx], slotPhoto[cellIdx]];
+        renderSlot(cellIdx);
+        renderSlot(otherIdx);
+        cell.classList.remove('muro-fade');
+        other.classList.remove('muro-fade');
+      }, 500);
+      return;
+    }
+    const shown  = new Set(slotPhoto);
+    const cands  = allPhotos.map((_, i) => i).filter(i => !shown.has(i));
+    if (!cands.length) return;
+    const newIdx = cands[Math.floor(Math.random() * cands.length)];
+    const cell   = document.getElementById(`mc-${cellIdx}`);
+    if (!cell) return;
+    cell.classList.add('muro-fade');
+    setTimeout(() => {
+      slotPhoto[cellIdx] = newIdx;
+      fillCell(cellIdx, allPhotos[newIdx]);
+      cell.classList.remove('muro-fade');
+    }, 500);
+  }
+
+  async function fetchMuro() {
+    try {
+      const res  = await fetch('/api/muro');
+      if (!res.ok) return;
+      const data = await res.json();
+      const uniquePhotos = (data.photos || []).filter((photo, index, arr) =>
+        photo.url && arr.findIndex(item => item.url === photo.url) === index
+      );
+      const nextSignature = uniquePhotos.map(photo => photo.url).join('|');
+      allPhotos = uniquePhotos;
+      if (nextSignature !== photoSignature) { photoSignature = nextSignature; populate(); }
+      const n = allPhotos.length;
+      document.getElementById('contador').textContent =
+        `${n} invitado${n !== 1 ? 's' : ''} confirmado${n !== 1 ? 's' : ''}`;
+    } catch { /* silencioso */ }
+  }
+
+  buildGrid();
+  fetchMuro();
+  setInterval(fetchMuro, POLL_MS);
+  setInterval(swapOne,   SWAP_MS);
+})();
+</script>
+</body>
+</html>

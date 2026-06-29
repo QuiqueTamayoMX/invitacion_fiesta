@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- PERSONALIZAR: cambia [Tu Nombre] y [Evento] por los datos reales -->
+  <title>[Tu Nombre] // [Evento] — ¡Gracias!</title>
+  <link rel="icon" type="image/png" href="/img/favicon.png" />
+  <link rel="apple-touch-icon" href="/img/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Share+Tech&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,1,0" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --rosa:        #ff00cc;
+      --rosa-glow:   rgba(255,0,204,0.28);
+      --lavanda:     #c084fc;
+      --azul:        #38bdf8;
+      --marino:      #1a1a3e;
+
+      --font-display: 'Pixelify Sans', sans-serif;
+      --font-body:    'Share Tech', sans-serif;
+
+      --bg:           #eef4fb;
+      --surface:      rgba(255,255,255,0.90);
+      --surface-border: rgba(200,220,255,0.55);
+      --text:         #1a1a3e;
+      --text-muted:   rgba(26,26,62,0.52);
+
+      --r-card: 28px;
+      --r-btn:  100px;
+    }
+
+    html, body {
+      min-height: 100%;
+      font-family: var(--font-body);
+      color: var(--text);
+      background: var(--bg);
+      overflow-x: hidden;
+    }
+
+    #canvas-bg {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    }
+    #grain-overlay {
+      position: fixed; inset: 0; z-index: 1; pointer-events: none;
+      opacity: 0.04; width: 100%; height: 100%;
+    }
+
+    #app {
+      position: relative;
+      z-index: 2;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 0 0 80px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: var(--r-card);
+      padding: 28px 24px;
+      margin: 12px 14px;
+      box-shadow: 0 8px 40px rgba(60,80,180,0.10), 0 2px 8px rgba(60,80,180,0.07), 0 0 0 1px rgba(255,255,255,0.9) inset;
+    }
+
+    #page-sparks {
+      position: fixed; inset: 0; z-index: 150; pointer-events: none; overflow: hidden;
+    }
+    .gs {
+      position: absolute; width: 4px; height: 4px;
+      animation: gsFloat var(--fd,3.4s) ease-in-out var(--fd2,0s) infinite;
+    }
+    .gs::before {
+      content: ''; position: absolute; inset: 0; background: currentColor;
+      animation: gsTwinkle var(--td,2.6s) ease-in-out var(--td2,0s) infinite;
+    }
+    .gs-s::before { box-shadow: 0 -5px 0 currentColor, 0 5px 0 currentColor, -5px 0 0 currentColor, 5px 0 0 currentColor; }
+    .gs-m::before { box-shadow: 0 -8px 0 currentColor, 0 8px 0 currentColor, -8px 0 0 currentColor, 8px 0 0 currentColor; }
+    .gs-l::before { box-shadow: 0 -13px 0 currentColor, 0 13px 0 currentColor, -13px 0 0 currentColor, 13px 0 0 currentColor; }
+    @keyframes gsFloat {
+      0%,100% { transform: translateY(0) translateX(0); }
+      30%      { transform: translateY(-9px) translateX(3px); }
+      60%      { transform: translateY(-5px) translateX(-2px); }
+      80%      { transform: translateY(-12px) translateX(1px); }
+    }
+    @keyframes gsTwinkle {
+      0%,100% { opacity: 0.82; transform: scale(1) rotate(0deg); }
+      25%      { opacity: 1;    transform: scale(1.25) rotate(18deg); }
+      55%      { opacity: 0.06; transform: scale(0.28) rotate(45deg); }
+      80%      { opacity: 0.58; transform: scale(0.8) rotate(-12deg); }
+    }
+
+    .px-divider {
+      text-align: center;
+      max-width: 480px;
+      margin: 4px auto;
+      width: calc(100% - 28px);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 4px 0;
+    }
+    .px-divider::before, .px-divider::after {
+      content: ''; flex: 1; height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(192,132,252,0.30), transparent);
+    }
+    .px-divider span {
+      font-family: var(--font-display);
+      font-size: 0.95rem;
+      letter-spacing: 0.18em;
+      color: var(--lavanda);
+      opacity: 0.70;
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-size: 1rem;
+      font-weight: 400;
+      color: var(--rosa);
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    .hero {
+      text-align: center;
+      padding: 56px 24px 28px;
+    }
+
+    .hero-badge {
+      display: inline-block;
+      font-family: var(--font-display);
+      font-size: 0.82rem;
+      letter-spacing: 0.14em;
+      padding: 6px 18px;
+      background: rgba(192,132,252,0.12);
+      border: 1px solid rgba(192,132,252,0.35);
+      border-radius: 100px;
+      color: var(--lavanda);
+      margin-bottom: 20px;
+    }
+
+    .hero-name {
+      font-family: var(--font-display);
+      font-size: clamp(3.2rem, 14vw, 6rem);
+      font-weight: 700;
+      color: var(--rosa);
+      line-height: 0.90;
+      letter-spacing: -0.01em;
+      text-shadow: 0 0 60px rgba(255,0,204,0.15);
+    }
+
+    .hero-xv {
+      font-family: var(--font-display);
+      font-size: 1rem;
+      font-weight: 400;
+      color: var(--lavanda);
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+      margin-top: 10px;
+      opacity: 0.85;
+    }
+
+    .hero-fecha {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 10px;
+      letter-spacing: 0.06em;
+    }
+
+    .hero-gracias {
+      margin-top: 28px;
+      padding: 20px 0 4px;
+    }
+
+    .hero-gracias-titulo {
+      font-family: var(--font-display);
+      font-size: clamp(1.8rem, 8vw, 3rem);
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.1;
+      margin-bottom: 14px;
+    }
+
+    .hero-gracias-titulo em {
+      font-style: normal;
+      color: var(--rosa);
+    }
+
+    .hero-gracias-texto {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      line-height: 1.85;
+      max-width: 380px;
+      margin: 0 auto;
+    }
+
+    .muro-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .muro-cell {
+      position: relative;
+      aspect-ratio: 1;
+      border-radius: 12px;
+      overflow: hidden;
+      background: rgba(255,0,204,0.04);
+      border: 1.5px solid rgba(192,132,252,0.22);
+      transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1), opacity 0.45s ease;
+      cursor: pointer;
+    }
+    .muro-cell:hover { transform: scale(1.06) !important; z-index: 10; }
+
+    .muro-cell img {
+      width: 100%; height: 100%;
+      object-fit: cover; object-position: center top;
+      display: block;
+      image-rendering: pixelated;
+    }
+
+    .muro-cell.muro-fade { opacity: 0; }
+
+    .muro-nombre {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      padding: 14px 5px 6px;
+      background: linear-gradient(transparent, rgba(26,26,62,0.78));
+      font-size: 0.62rem;
+      font-weight: 700;
+      font-family: var(--font-body);
+      color: rgba(255,255,255,0.94);
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      letter-spacing: 0.04em;
+    }
+
+    .muro-empty {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      opacity: 0.25;
+    }
+
+    .muro-counter {
+      text-align: center;
+      margin-top: 14px;
+      font-family: var(--font-display);
+      font-size: 0.82rem;
+      letter-spacing: 0.10em;
+      color: var(--lavanda);
+      opacity: 0.80;
+    }
+
+    .strip-lightbox {
+      display: none;
+      position: fixed; inset: 0; z-index: 500;
+      background: rgba(10, 5, 30, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      align-items: center; justify-content: center;
+      padding: 24px;
+    }
+    .strip-lightbox.open { display: flex; }
+    .strip-lightbox img {
+      max-width: 100%; max-height: 88vh;
+      border-radius: 18px; object-fit: contain;
+      animation: lbIn 0.28s cubic-bezier(0.34,1.56,0.64,1) both;
+    }
+    @keyframes lbIn { from { transform: scale(0.82); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .lb-close {
+      position: absolute; top: 20px; right: 20px;
+      width: 44px; height: 44px; border-radius: 50%;
+      background: rgba(255,255,255,0.16); border: none; cursor: pointer;
+      color: #fff; font-size: 1.5rem;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.2s;
+    }
+    .lb-close:hover { background: rgba(255,255,255,0.28); }
+
+    .gift-cards { display: flex; gap: 12px; }
+
+    .gift-card {
+      flex: 1;
+      padding: 22px 16px;
+      border: 2px solid rgba(192,132,252,0.22);
+      border-radius: 18px;
+      text-align: center;
+      text-decoration: none;
+      color: var(--text);
+      background: rgba(255,255,255,0.50);
+      transition: border-color 0.2s, transform 0.22s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.2s;
+    }
+    .gift-card:hover {
+      border-color: var(--rosa);
+      transform: translateY(-3px);
+      box-shadow: 0 8px 24px rgba(255,0,204,0.12);
+    }
+    .gift-card-name { font-weight: 800; font-size: 1rem; color: var(--text); }
+    .gift-card-sub  { font-size: 0.72rem; color: var(--text-muted); margin-top: 4px; }
+    .gift-card-ico  { font-size: 1.6rem; margin-bottom: 8px; display: block; }
+
+    .gift-note {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 16px;
+      line-height: 1.7;
+      text-align: center;
+    }
+
+    .site-footer {
+      text-align: center;
+      padding: 16px 24px 0;
+    }
+    .site-footer p {
+      font-family: var(--font-display);
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      opacity: 0.50;
+      line-height: 1.8;
+    }
+    .footer-link {
+      color: var(--lavanda);
+      text-decoration: none;
+      opacity: 1;
+      transition: color 0.2s;
+    }
+    .footer-link:hover { color: var(--rosa); }
+  </style>
+</head>
+<body>
+
+<svg id="grain-overlay" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+  <filter id="gf">
+    <feTurbulence type="fractalNoise" baseFrequency="0.72" numOctaves="4" stitchTiles="stitch"/>
+    <feColorMatrix type="saturate" values="0"/>
+  </filter>
+  <rect width="100%" height="100%" filter="url(#gf)"/>
+</svg>
+<canvas id="canvas-bg"></canvas>
+
+<div id="page-sparks" aria-hidden="true">
+  <div class="gs gs-s" style="top:5%;  left:8%;  color:#ff00cc; --fd:3.1s; --fd2:0s;   --td:2.2s; --td2:0.3s;"></div>
+  <div class="gs gs-m" style="top:4%;  left:74%; color:#c084fc; --fd:2.8s; --fd2:0.7s; --td:3.0s; --td2:0s;  "></div>
+  <div class="gs gs-s" style="top:11%; left:44%; color:#38bdf8; --fd:3.8s; --fd2:1.2s; --td:2.5s; --td2:0.8s;"></div>
+  <div class="gs gs-l" style="top:8%;  left:91%; color:#c084fc; --fd:4.2s; --fd2:0.3s; --td:3.4s; --td2:1.5s;"></div>
+  <div class="gs gs-m" style="top:28%; left:4%;  color:#c084fc; --fd:3.5s; --fd2:1.8s; --td:2.8s; --td2:0.5s;"></div>
+  <div class="gs gs-s" style="top:22%; left:60%; color:#ff00cc; --fd:2.6s; --fd2:0.4s; --td:2.1s; --td2:1.2s;"></div>
+  <div class="gs gs-l" style="top:32%; left:84%; color:#38bdf8; --fd:4.0s; --fd2:2.1s; --td:3.2s; --td2:0.2s;"></div>
+  <div class="gs gs-s" style="top:50%; left:3%;  color:#c084fc; --fd:2.9s; --fd2:1.5s; --td:2.4s; --td2:0.7s;"></div>
+  <div class="gs gs-m" style="top:55%; left:94%; color:#ff00cc; --fd:3.0s; --fd2:0.6s; --td:3.5s; --td2:1.1s;"></div>
+  <div class="gs gs-s" style="top:72%; left:20%; color:#38bdf8; --fd:3.7s; --fd2:1.3s; --td:2.3s; --td2:0.9s;"></div>
+  <div class="gs gs-l" style="top:78%; left:52%; color:#c084fc; --fd:2.7s; --fd2:0.8s; --td:3.6s; --td2:1.6s;"></div>
+  <div class="gs gs-m" style="top:68%; left:80%; color:#ff00cc; --fd:4.1s; --fd2:2.2s; --td:2.6s; --td2:0.3s;"></div>
+  <div class="gs gs-s" style="top:88%; left:35%; color:#38bdf8; --fd:3.9s; --fd2:1.7s; --td:2.8s; --td2:0.6s;"></div>
+  <div class="gs gs-s" style="top:90%; left:70%; color:#ff00cc; --fd:2.5s; --fd2:0.5s; --td:2.2s; --td2:2.1s;"></div>
+  <div class="gs gs-l" style="top:85%; left:90%; color:#c084fc; --fd:4.3s; --fd2:1.9s; --td:3.7s; --td2:0.8s;"></div>
+</div>
+
+<div id="app">
+
+  <div class="hero">
+    <!-- PERSONALIZAR: reemplaza los placeholders con los datos de tu evento -->
+    <div class="hero-badge">// [Evento] · DD.MM.YYYY</div>
+    <div class="hero-name">[Tu Nombre]</div>
+    <div class="hero-xv">// [Tu Evento]</div>
+    <div class="hero-fecha">[Día y fecha del evento]</div>
+
+    <div class="hero-gracias">
+      <div class="hero-gracias-titulo">
+        ¡Fue una noche<br/><em>increíble!</em>
+      </div>
+      <p class="hero-gracias-texto">
+        Gracias por venir, por bailar, por ser parte de este momento tan especial.<br/>
+        Llevan para siempre un lugar en este recuerdo. ✨
+      </p>
+    </div>
+  </div>
+
+  <div class="px-divider"><span>· · ✦ · ·</span></div>
+
+  <div class="card">
+    <div class="section-title">Muro de Invitados</div>
+    <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.7; margin-bottom:18px;">
+      Las caras que hicieron esta noche especial, ahora en pixel art. 🎨
+    </p>
+    <div class="muro-grid" id="muro-grid"></div>
+    <p class="muro-counter" id="muro-counter"></p>
+  </div>
+
+  <div class="strip-lightbox" id="lb">
+    <img id="lb-img" alt="Invitado" />
+    <button class="lb-close" id="lb-close" aria-label="Cerrar">×</button>
+  </div>
+
+  <div class="px-divider"><span>· · ✦ · ·</span></div>
+
+  <div class="card">
+    <div class="section-title">Mesa de Regalos</div>
+    <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:18px; line-height:1.7; font-style:italic;">
+      Tu presencia fue mi mejor regalo. Pero si quieres tener un detalle conmigo, aún es posible:
+    </p>
+    <!-- PERSONALIZAR: reemplaza href="#" con tus links reales de mesa de regalos -->
+    <div class="gift-cards">
+      <a class="gift-card" href="#" target="_blank" rel="noopener">
+        <span class="gift-card-ico">🛍️</span>
+        <div class="gift-card-name">Tienda 1</div>
+        <div class="gift-card-sub">Mesa de regalos</div>
+      </a>
+      <a class="gift-card" href="#" target="_blank" rel="noopener">
+        <span class="gift-card-ico">📦</span>
+        <div class="gift-card-name">Tienda 2</div>
+        <div class="gift-card-sub">Lista de deseos</div>
+      </a>
+    </div>
+    <p class="gift-note">
+      💌 ¡Muchas gracias por su cariño!
+    </p>
+  </div>
+
+  <div class="px-divider"><span>· · ✦ · ·</span></div>
+
+  <footer class="site-footer">
+    <p>HTML · CSS · JS &nbsp;·&nbsp; Netlify &nbsp;·&nbsp; Claude AI</p>
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  const canvas = document.getElementById('canvas-bg');
+  const ctx    = canvas.getContext('2d');
+  let W, H, t  = 0;
+
+  const BASE  = [238, 244, 251];
+  const BLOBS = [
+    [192, 132, 252, 0.32],
+    [ 56, 189, 248, 0.22],
+    [255,   0, 204, 0.12],
+    [220, 185, 250, 0.20],
+  ];
+
+  function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+  window.addEventListener('resize', resize);
+
+  function draw() {
+    t += 0.007;
+    const [br, bg, bb] = BASE;
+    ctx.fillStyle = `rgb(${br},${bg},${bb})`;
+    ctx.fillRect(0, 0, W, H);
+
+    const pos = [
+      { x: (0.14 + Math.sin(t*0.7)*0.18) * W,  y: (0.16 + Math.cos(t*0.5)*0.15) * H,  r: 0.38 },
+      { x: (0.84 + Math.cos(t*0.6)*0.16) * W,  y: (0.76 + Math.sin(t*0.55)*0.18) * H, r: 0.32 },
+      { x: (0.52 + Math.sin(t*0.85+1)*0.14) * W, y: (0.26 + Math.cos(t*0.65)*0.12) * H, r: 0.25 },
+      { x: (0.30 + Math.sin(t*0.45+2)*0.12) * W, y: (0.64 + Math.cos(t*0.75+1)*0.13) * H, r: 0.22 },
+    ];
+
+    for (let i = 0; i < BLOBS.length; i++) {
+      const p = pos[i], [r, g, b, a] = BLOBS[i];
+      const rad = Math.max(W, H) * p.r;
+      const grd = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad);
+      grd.addColorStop(0, `rgba(${r},${g},${b},${a})`);
+      grd.addColorStop(1, `rgba(${r},${g},${b},0)`);
+      ctx.fillStyle = grd;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    requestAnimationFrame(draw);
+  }
+
+  resize();
+  draw();
+})();
+
+(function () {
+  const GRID      = 9;
+  const ROTATIONS = [-2.2, 1.4, -1.6, 1.8, 0, -1.4, 2.0, -1.2, 2.3];
+  const SWAP_MS   = 5000;
+  const POLL_MS   = 60000;
+
+  let allPhotos      = [];
+  let slotPhoto      = new Array(GRID).fill(-1);
+  let photoSignature = '';
+
+  const gridEl    = document.getElementById('muro-grid');
+  const counterEl = document.getElementById('muro-counter');
+  const lb        = document.getElementById('lb');
+  const lbImg     = document.getElementById('lb-img');
+  document.getElementById('lb-close').onclick = () => lb.classList.remove('open');
+  lb.addEventListener('click', e => { if (e.target === lb) lb.classList.remove('open'); });
+
+  function renderEmpty(idx) {
+    const cell = document.getElementById(`mc-${idx}`);
+    if (!cell) return;
+    cell.className = 'muro-cell muro-empty';
+    cell.style.transform = `rotate(${ROTATIONS[idx]}deg)`;
+    cell.innerHTML = '<span>📸</span>';
+    cell.onclick = null;
+  }
+
+  function buildGrid() {
+    gridEl.innerHTML = '';
+    for (let i = 0; i < GRID; i++) {
+      const cell = document.createElement('div');
+      cell.id = `mc-${i}`;
+      gridEl.appendChild(cell);
+      renderEmpty(i);
+    }
+  }
+
+  function fillCell(idx, photo) {
+    const cell = document.getElementById(`mc-${idx}`);
+    if (!cell) return;
+    cell.className = 'muro-cell';
+    cell.style.transform = `rotate(${ROTATIONS[idx]}deg)`;
+    const img = document.createElement('img');
+    img.src = photo.url;
+    img.alt = photo.nombreCompleto || photo.nombre;
+    img.loading = 'lazy';
+    const nameDiv = document.createElement('div');
+    nameDiv.className = 'muro-nombre';
+    nameDiv.textContent = photo.nombreCompleto || photo.nombre;
+    cell.innerHTML = '';
+    cell.appendChild(img);
+    cell.appendChild(nameDiv);
+    cell.onclick = () => { lbImg.src = photo.url; lb.classList.add('open'); };
+  }
+
+  function renderSlot(idx) {
+    const photoIdx = slotPhoto[idx];
+    if (photoIdx === -1) renderEmpty(idx);
+    else fillCell(idx, allPhotos[photoIdx]);
+  }
+
+  function populate() {
+    const photoSlots = allPhotos.slice(0, GRID).map((_, i) => i);
+    const blankSlots = new Array(Math.max(GRID - photoSlots.length, 0)).fill(-1);
+    const pool = [...photoSlots, ...blankSlots].sort(() => Math.random() - 0.5);
+    for (let i = 0; i < GRID; i++) { slotPhoto[i] = pool[i] ?? -1; renderSlot(i); }
+  }
+
+  function swapOne() {
+    if (!allPhotos.length) return;
+    const cellIdx = Math.floor(Math.random() * GRID);
+    if (allPhotos.length <= GRID) {
+      let other = cellIdx;
+      for (let t = 0; t < 12 && slotPhoto[other] === slotPhoto[cellIdx]; t++)
+        other = Math.floor(Math.random() * GRID);
+      if (other === cellIdx || slotPhoto[other] === slotPhoto[cellIdx]) return;
+      const a = document.getElementById(`mc-${cellIdx}`);
+      const b = document.getElementById(`mc-${other}`);
+      if (!a || !b) return;
+      a.classList.add('muro-fade'); b.classList.add('muro-fade');
+      setTimeout(() => {
+        [slotPhoto[cellIdx], slotPhoto[other]] = [slotPhoto[other], slotPhoto[cellIdx]];
+        renderSlot(cellIdx); renderSlot(other);
+        a.classList.remove('muro-fade'); b.classList.remove('muro-fade');
+      }, 500);
+      return;
+    }
+    const shown  = new Set(slotPhoto);
+    const cands  = allPhotos.map((_, i) => i).filter(i => !shown.has(i));
+    if (!cands.length) return;
+    const newIdx = cands[Math.floor(Math.random() * cands.length)];
+    const cell   = document.getElementById(`mc-${cellIdx}`);
+    if (!cell) return;
+    cell.classList.add('muro-fade');
+    setTimeout(() => {
+      slotPhoto[cellIdx] = newIdx;
+      fillCell(cellIdx, allPhotos[newIdx]);
+      cell.classList.remove('muro-fade');
+    }, 500);
+  }
+
+  async function fetchMuro() {
+    try {
+      const res  = await fetch('/api/muro');
+      if (!res.ok) return;
+      const data = await res.json();
+      const unique = (data.photos || []).filter((p, i, a) =>
+        p.url && a.findIndex(x => x.url === p.url) === i
+      );
+      const sig = unique.map(p => p.url).join('|');
+      allPhotos = unique;
+      if (sig !== photoSignature) { photoSignature = sig; populate(); }
+      const n = allPhotos.length;
+      if (n > 0) counterEl.textContent = `${n} invitado${n !== 1 ? 's' : ''} en el muro`;
+    } catch { /* silencioso */ }
+  }
+
+  buildGrid();
+  fetchMuro();
+  setInterval(fetchMuro, POLL_MS);
+  setInterval(swapOne,   SWAP_MS);
+})();
+</script>
+</body>
+</html>

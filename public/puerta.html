@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- PERSONALIZAR: cambia [Tu Evento] por el nombre de tu evento -->
+  <title>Validador de Entrada · [Tu Evento]</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --rosa: #ff00cc;
+      --azul: #6eb9f0;
+      --marino: #1a1a3e;
+      --verde: #28a745;
+      --rojo: #dc3545;
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--marino);
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    header {
+      width: 100%;
+      padding: 16px 20px;
+      background: rgba(255,255,255,0.05);
+      text-align: center;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    header h1 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--rosa);
+    }
+
+    header p {
+      font-size: 0.75rem;
+      color: rgba(255,255,255,0.5);
+      margin-top: 2px;
+    }
+
+    /* Escáner */
+    #scanner-wrap {
+      width: 100%;
+      max-width: 420px;
+      padding: 20px 16px;
+    }
+
+    #video-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #000;
+      border: 2px solid rgba(255,0,204,0.3);
+    }
+
+    #video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .scan-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .scan-frame {
+      width: 55%;
+      aspect-ratio: 1;
+      border: 3px solid var(--rosa);
+      border-radius: 12px;
+      box-shadow: 0 0 0 9999px rgba(0,0,0,0.3);
+    }
+
+    .scan-line {
+      position: absolute;
+      left: 22.5%;
+      right: 22.5%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--rosa), transparent);
+      animation: scan 2s linear infinite;
+    }
+
+    @keyframes scan {
+      0%   { top: 22.5%; }
+      100% { top: 77.5%; }
+    }
+
+    #scan-status {
+      text-align: center;
+      margin-top: 14px;
+      font-size: 0.85rem;
+      color: rgba(255,255,255,0.6);
+      min-height: 20px;
+    }
+
+    /* Resultado */
+    #result-wrap {
+      display: none;
+      width: 100%;
+      max-width: 420px;
+      padding: 20px 16px;
+    }
+
+    .result-card {
+      border-radius: 20px;
+      padding: 28px 24px;
+      text-align: center;
+    }
+
+    .result-card.ok    { background: rgba(40,167,69,0.15);  border: 2px solid var(--verde); }
+    .result-card.error { background: rgba(220,53,69,0.15);  border: 2px solid var(--rojo); }
+
+    .result-selfie {
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      object-fit: cover;
+      margin: 0 auto 16px;
+      display: block;
+      image-rendering: pixelated;
+    }
+
+    .result-status-icon {
+      font-size: 3rem;
+      margin-bottom: 8px;
+    }
+
+    .result-name {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .result-boletos {
+      font-size: 1rem;
+      color: rgba(255,255,255,0.7);
+      margin-bottom: 16px;
+    }
+
+    .result-badge {
+      display: inline-block;
+      padding: 6px 20px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .badge-ok    { background: var(--verde); color: #fff; }
+    .badge-error { background: var(--rojo);  color: #fff; }
+    .badge-warn  { background: #ffc107;      color: #000; }
+
+    .btn-siguiente {
+      width: 100%;
+      margin-top: 20px;
+      padding: 14px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      background: var(--rosa);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    .btn-siguiente:hover { opacity: 0.85; }
+
+    /* Manual lookup */
+    .manual-section {
+      width: 100%;
+      max-width: 420px;
+      padding: 0 16px 32px;
+    }
+
+    .manual-divider {
+      text-align: center;
+      font-size: 0.75rem;
+      color: rgba(255,255,255,0.3);
+      margin-bottom: 12px;
+      letter-spacing: 0.1em;
+    }
+
+    .manual-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .manual-input {
+      flex: 1;
+      padding: 12px 14px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 10px;
+      color: #fff;
+      outline: none;
+    }
+
+    .manual-input::placeholder { color: rgba(255,255,255,0.3); }
+    .manual-input:focus { border-color: var(--rosa); }
+
+    .manual-btn {
+      padding: 12px 18px;
+      background: var(--rosa);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <!-- PERSONALIZAR: reemplaza [Tu Evento] -->
+  <h1>[Tu Evento] · Validador de Entrada</h1>
+  <p>Solo para uso del personal de puerta</p>
+</header>
+
+<!-- Escáner -->
+<div id="scanner-wrap">
+  <div id="video-container">
+    <video id="video" playsinline muted></video>
+    <div class="scan-overlay">
+      <div class="scan-frame"></div>
+      <div class="scan-line"></div>
+    </div>
+  </div>
+  <div id="scan-status">Iniciando cámara...</div>
+</div>
+
+<!-- Resultado -->
+<div id="result-wrap">
+  <div id="result-card" class="result-card">
+    <img id="result-selfie" class="result-selfie" src="" alt="" style="display:none" />
+    <div id="result-icon" class="result-status-icon"></div>
+    <div id="result-name" class="result-name"></div>
+    <div id="result-boletos" class="result-boletos"></div>
+    <span id="result-badge" class="result-badge"></span>
+    <button class="btn-siguiente" id="btn-siguiente">Escanear siguiente</button>
+  </div>
+</div>
+
+<!-- Búsqueda manual -->
+<div class="manual-section">
+  <div class="manual-divider">— O buscar por código —</div>
+  <div class="manual-row">
+    <div style="flex:1; display:flex; align-items:center; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15); border-radius:10px; overflow:hidden;">
+      <!-- PERSONALIZAR: cambia ALM- por el prefijo de tu evento -->
+      <span style="padding:0 10px; font-family:'Outfit',sans-serif; font-weight:700; font-size:1rem; color:var(--rosa); letter-spacing:0.05em; white-space:nowrap;">ALM-</span>
+      <input class="manual-input" id="manual-input" type="text" placeholder="XXXX" maxlength="4" autocapitalize="characters" style="flex:1; background:transparent; border:none; border-radius:0; padding-left:0;" />
+    </div>
+    <button class="manual-btn" id="manual-btn">Buscar</button>
+  </div>
+  <button id="debug-toggle" style="margin-top:14px; width:100%; padding:8px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:8px; color:rgba(255,255,255,0.45); font-family:'Outfit',sans-serif; font-size:0.72rem; cursor:pointer;">▸ Diagnóstico del lector</button>
+  <pre id="debug-log" style="display:none; margin-top:8px; padding:10px; background:#000; border-radius:8px; color:#4ade80; font-family:monospace; font-size:0.62rem; line-height:1.4; max-height:240px; overflow:auto; white-space:pre-wrap; word-break:break-all;"></pre>
+</div>
+
+<script>
+const video = document.getElementById('video');
+const scanStatus = document.getElementById('scan-status');
+const scannerWrap = document.getElementById('scanner-wrap');
+const resultWrap = document.getElementById('result-wrap');
+let scanning = true;
+let lastCode = '';
+
+const debugLogEl = document.getElementById('debug-log');
+function log(msg) {
+  const t = new Date().toTimeString().slice(0, 8);
+  debugLogEl.textContent += `[${t}] ${msg}\n`;
+  debugLogEl.scrollTop = debugLogEl.scrollHeight;
+}
+document.getElementById('debug-toggle').addEventListener('click', () => {
+  const open = debugLogEl.style.display === 'block';
+  debugLogEl.style.display = open ? 'none' : 'block';
+});
+window.addEventListener('error', e => log('ERROR: ' + (e.message || e.error)));
+window.addEventListener('unhandledrejection', e => log('REJECT: ' + (e.reason && e.reason.message || e.reason)));
+
+log('jsQR cargado: ' + (typeof jsQR === 'function'));
+
+let useBarcodeDetector = false;
+let barcodeDetector = null;
+(async () => {
+  if ('BarcodeDetector' in window) {
+    try {
+      const formats = await BarcodeDetector.getSupportedFormats();
+      log('BarcodeDetector formatos: ' + formats.join(','));
+      if (formats.includes('qr_code')) {
+        barcodeDetector = new BarcodeDetector({ formats: ['qr_code'] });
+        useBarcodeDetector = true;
+        log('Usando BarcodeDetector nativo');
+      } else {
+        log('BarcodeDetector no soporta qr_code → uso jsQR');
+      }
+    } catch (err) {
+      log('BarcodeDetector falló al iniciar: ' + err.message + ' → uso jsQR');
+    }
+  } else {
+    log('BarcodeDetector no disponible → uso jsQR');
+  }
+})();
+
+async function startCamera() {
+  try {
+    log('Pidiendo cámara…');
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 1280 } },
+    });
+    video.srcObject = stream;
+    await video.play();
+    const track = stream.getVideoTracks()[0];
+    const s = track.getSettings();
+    log(`Cámara OK: ${s.width}x${s.height} (${s.facingMode || '?'})`);
+    scanStatus.textContent = 'Apunta al código QR del invitado';
+    startScanLoop();
+  } catch (err) {
+    log('Cámara ERROR: ' + err.name + ' ' + err.message);
+    scanStatus.textContent = 'No se pudo acceder a la cámara. Usa la búsqueda manual.';
+  }
+}
+
+const offscreen = document.createElement('canvas');
+const offCtx = offscreen.getContext('2d', { willReadFrequently: true });
+
+// PERSONALIZAR: cambia 'EVENTO15|' por el identificador de tu evento
+// Debe coincidir con el prefijo usado al generar los QR en index.html
+const QR_PREFIX = 'EVENTO15|';
+
+function handleQR(raw) {
+  log('QR leído: ' + raw.slice(0, 40));
+  if (!raw.startsWith(QR_PREFIX)) { log('  ↳ no es de este evento, ignoro'); return false; }
+  if (raw === lastCode) return false;
+  lastCode = raw;
+  const codigo = raw.split('|')[1] || '';
+  validar(codigo);
+  return true;
+}
+
+let scanLoopTimer = null;
+let inFlight = false;
+let frameCount = 0;
+let emptyHits = 0;
+
+function startScanLoop() {
+  if (scanLoopTimer) clearInterval(scanLoopTimer);
+  scanLoopTimer = setInterval(scanFrame, 140);
+}
+
+async function scanFrame() {
+  if (!scanning || inFlight) return;
+  if (video.readyState !== video.HAVE_ENOUGH_DATA) return;
+  inFlight = true;
+  try {
+    frameCount++;
+    if (frameCount % 50 === 0) log('Escaneando… (' + frameCount + ' frames)');
+
+    if (useBarcodeDetector && barcodeDetector) {
+      const codes = await barcodeDetector.detect(video);
+      for (const c of codes) { if (handleQR(c.rawValue)) return; }
+    } else if (typeof jsQR === 'function') {
+      const vw = video.videoWidth, vh = video.videoHeight;
+      const scale = 720 / Math.max(vw, vh, 1);
+      const dw = Math.max(1, Math.round(vw * scale));
+      const dh = Math.max(1, Math.round(vh * scale));
+      offscreen.width = dw;
+      offscreen.height = dh;
+      offCtx.drawImage(video, 0, 0, dw, dh);
+      const imageData = offCtx.getImageData(0, 0, dw, dh);
+      const code = jsQR(imageData.data, dw, dh, { inversionAttempts: 'attemptBoth' });
+      if (code) {
+        if (code.data) handleQR(code.data);
+        else { emptyHits++; if (emptyHits % 15 === 0) log('jsQR ve patrones pero no decodifica (' + emptyHits + ')'); }
+      }
+    } else {
+      log('Sin lector disponible');
+      scanStatus.textContent = 'Lector no disponible. Usa la búsqueda manual.';
+      clearInterval(scanLoopTimer);
+    }
+  } catch (err) {
+    if (useBarcodeDetector) {
+      useBarcodeDetector = false;
+      log('detect() falló: ' + err.message + ' → cambio a jsQR');
+    } else {
+      log('Frame ERROR: ' + err.message);
+    }
+  } finally {
+    inFlight = false;
+  }
+}
+
+async function validar(codigo) {
+  scanning = false;
+  scanStatus.textContent = `Verificando ${codigo}...`;
+  log('Validando ' + codigo + ' …');
+
+  let data;
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 15000);
+    const res = await fetch('/api/validar-qr', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ codigo }),
+      signal: ctrl.signal,
+    });
+    clearTimeout(timer);
+    log('API status ' + res.status);
+    data = await res.json();
+    log('API ok=' + data.success + (data.error ? ' err=' + data.error : ''));
+  } catch (err) {
+    log('API ERROR: ' + (err.name === 'AbortError' ? 'timeout' : err.message));
+    data = { success: false, error: 'Error de conexión' };
+  }
+
+  showResult(codigo, data);
+}
+
+function showResult(codigo, data) {
+  scannerWrap.style.display = 'none';
+  resultWrap.style.display = 'block';
+
+  const card     = document.getElementById('result-card');
+  const icon     = document.getElementById('result-icon');
+  const nameEl   = document.getElementById('result-name');
+  const boletosEl = document.getElementById('result-boletos');
+  const badge    = document.getElementById('result-badge');
+  const selfieEl = document.getElementById('result-selfie');
+
+  if (!data.success) {
+    card.className = 'result-card error';
+    icon.textContent = '❌';
+    nameEl.textContent = 'Código no válido';
+    boletosEl.textContent = data.error || 'No encontrado en la lista';
+    badge.textContent = 'NO AUTORIZADO';
+    badge.className = 'result-badge badge-error';
+    selfieEl.style.display = 'none';
+    return;
+  }
+
+  const { nombreCompleto, boletos, estatus, selfieUrl } = data;
+
+  if (selfieUrl) {
+    selfieEl.src = selfieUrl;
+    selfieEl.style.display = 'block';
+  } else {
+    selfieEl.style.display = 'none';
+  }
+
+  nameEl.textContent = nombreCompleto || codigo;
+  boletosEl.textContent = boletos === 1 ? '1 boleto autorizado' : `${boletos} boletos autorizados`;
+
+  if (estatus === 'Confirmado') {
+    card.className = 'result-card ok';
+    icon.textContent = '✅';
+    badge.textContent = 'AUTORIZADO';
+    badge.className = 'result-badge badge-ok';
+  } else if (estatus === 'Declinado') {
+    card.className = 'result-card error';
+    icon.textContent = '❌';
+    badge.textContent = 'DECLINADO';
+    badge.className = 'result-badge badge-error';
+  } else {
+    card.className = 'result-card error';
+    icon.textContent = '⚠️';
+    badge.textContent = 'SIN CONFIRMAR';
+    badge.className = 'result-badge badge-warn';
+  }
+}
+
+document.getElementById('btn-siguiente').addEventListener('click', () => {
+  lastCode = '';
+  inFlight = false;
+  scanning = true;
+  scannerWrap.style.display = '';
+  resultWrap.style.display = 'none';
+  scanStatus.textContent = 'Apunta al código QR del invitado';
+  startScanLoop();
+});
+
+document.getElementById('manual-btn').addEventListener('click', () => {
+  const sufijo = document.getElementById('manual-input').value.trim().toUpperCase();
+  if (!sufijo) return;
+  const codigo = sufijo.startsWith('ALM-') ? sufijo : 'ALM-' + sufijo;
+  validar(codigo);
+});
+
+document.getElementById('manual-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('manual-btn').click();
+});
+
+startCamera();
+</script>
+
+</body>
+</html>

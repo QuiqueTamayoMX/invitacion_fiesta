@@ -1,0 +1,13 @@
+{
+  "name": "digital-event-invitation",
+  "version": "1.0.0",
+  "description": "Digital invitation system with AI pixel art, QR entry passes, and door validator — built for XV años, adaptable for any social event",
+  "private": true,
+  "dependencies": {
+    "dotenv": "^17.4.2",
+    "googleapis": "^148.0.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

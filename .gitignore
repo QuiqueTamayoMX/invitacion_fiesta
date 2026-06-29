@@ -1,0 +1,12 @@
+.env
+node_modules/
+*-service-account.json
+*.json.key
+.netlify/
+deno.lock
+.claude/
+LiquidGradient/
+CONTEXTO_CLAUDE_CODE.md
+MIGRACION.md
+PLAN_CORRECCIONES.md
+GITHUB_PROFILE_README.md
