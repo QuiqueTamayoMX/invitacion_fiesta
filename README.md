@@ -1,56 +1,56 @@
-# Digital Event Invitation — Template
+# Invitación Digital para Eventos
 
-A fully-featured **digital invitation system** for social events (quinceañeras, weddings, birthdays, etc.). Open-sourced as a reusable template.
+Sistema completo de invitación digital para eventos sociales — quinceañeras, bodas, cumpleaños y más. Sin frameworks, sin base de datos propia: funciona con HTML, CSS, JavaScript vanilla, Netlify Functions y Google Sheets como backend.
 
-Guests access via a unique code, RSVP, generate an AI pixel-art avatar, and receive a scannable QR entry pass. The organizer uses a door-validator page to scan passes on event day.
-
----
-
-## ✦ Features
-
-- **Code-based login** — each guest gets a unique `PREFIX-XXXX` code; no accounts or passwords
-- **AI pixel art avatar** — guest takes a selfie; Gemini converts it to a pixel-art portrait matching the event palette
-- **Animated invitation** — film-strip photo carousel, countdown timer, itinerary, dress code, gift registry
-- **RSVP + ticket count** — guests confirm attendance and choose how many seats they need
-- **QR entry pass** — generated on confirmation; personal and non-transferable
-- **Door validator** — `/puerta` page scans QR codes with the device camera (uses `BarcodeDetector` API, falls back to jsQR) and shows guest photo + authorized seats
-- **Manual lookup** — door staff can also search by code directly
-- **Guest wall** — pixel art portraits of confirmed guests displayed in a live mosaic
-- **Three visual themes** — switchable in real time (Pearl · Night · Pink)
-- **Demo mode** — works without a backend on `localhost` for UI preview
-- **Zero JS frameworks** — plain HTML + CSS + vanilla JS; Netlify Functions for backend
+Los invitados acceden con un código único, confirman asistencia, generan un avatar en pixel art con inteligencia artificial y reciben un pase QR escaneable. El organizador usa una página de validación para registrar entradas en tiempo real desde su teléfono.
 
 ---
 
-## Stack
+## Características principales
 
-| Layer | Technology |
+- **Acceso por código** — cada invitado recibe un código único tipo `PREFIX-XXXX`; sin cuentas ni contraseñas
+- **Avatar pixel art con IA** — el invitado se toma una selfie y Gemini la convierte en un retrato en pixel art con la paleta del evento
+- **Invitación animada** — carrusel de fotos, cuenta regresiva, itinerario, código de vestimenta y mesa de regalos
+- **RSVP con número de boletos** — el invitado confirma asistencia y elige cuántos lugares necesita
+- **Pase QR personal** — se genera al confirmar; es personal e intransferible
+- **Validador de puerta** — la página `/puerta` escanea códigos QR con la cámara del teléfono (usa `BarcodeDetector` nativo con fallback a jsQR) y muestra la foto del invitado junto con los lugares autorizados
+- **Búsqueda manual** — el staff puede también buscar por código directamente
+- **Muro de invitados** — mosaico en vivo con los retratos en pixel art de quienes confirmaron; ideal para proyectar durante el evento
+- **Tres temas visuales** — cambiables en tiempo real: Perla · Noche · Rosa
+- **Modo demo** — funciona sin backend en `localhost` para revisar la interfaz antes de conectar Google Sheets
+- **Cero frameworks** — HTML + CSS + JS vanilla; Netlify Functions para el backend
+
+---
+
+## Stack tecnológico
+
+| Capa | Tecnología |
 |---|---|
-| Frontend | HTML5 · CSS3 · Vanilla JS |
+| Frontend | HTML5 · CSS3 · JavaScript vanilla |
 | Backend | Netlify Functions (Node.js 18+) |
-| Database | Google Sheets (API v4) |
-| AI | Google Gemini (`gemini-2.5-flash`) |
+| Base de datos | Google Sheets (API v4) |
+| Inteligencia artificial | Google Gemini (`gemini-2.5-flash`) |
 | Hosting | Netlify |
 
 ---
 
-## Project structure
+## Estructura del proyecto
 
 ```
 ├── netlify/
 │   └── functions/
-│       ├── validar.js        # Validates guest code against Sheets
-│       ├── confirmar.js      # Saves RSVP + uploads pixel art to Drive
-│       ├── pixelart.js       # Gemini proxy → generates pixel art
-│       ├── validar-qr.js     # Door validator endpoint
-│       └── sheet-helpers.js  # Shared column mapping utilities
+│       ├── validar.js        # Valida el código del invitado contra Google Sheets
+│       ├── confirmar.js      # Guarda el RSVP y sube el pixel art a Drive
+│       ├── pixelart.js       # Proxy a Gemini para generar el avatar en pixel art
+│       ├── validar-qr.js     # Endpoint del validador de puerta
+│       └── sheet-helpers.js  # Utilidades compartidas de mapeo de columnas
 ├── public/
-│   ├── index.html            # Post-event thank-you page with guest wall
-│   ├── puerta.html           # Door QR validator (event staff only)
-│   ├── muro.html             # Full-screen guest wall (for projector/display)
-│   ├── audio/                # Background music
+│   ├── index.html            # Página de agradecimiento post-evento con muro de invitados
+│   ├── puerta.html           # Validador QR para el personal de entrada
+│   ├── muro.html             # Muro de invitados a pantalla completa (para proyector)
+│   ├── audio/                # Música de fondo
 │   └── img/
-│       └── carrousel/        # Event photos (1.png – N.png)
+│       └── carrousel/        # Fotos del evento (1.png – N.png)
 ├── .env.example
 ├── netlify.toml
 └── package.json
@@ -58,112 +58,125 @@ Guests access via a unique code, RSVP, generate an AI pixel-art avatar, and rece
 
 ---
 
-## Quick start
+## Inicio rápido
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/digital-event-invite.git
-cd digital-event-invite
+git clone https://github.com/QuiqueTamayoMX/invitacion_fiesta.git
+cd invitacion_fiesta
 
-# Preview UI without any backend (demo mode)
+# Vista previa de la interfaz sin backend (modo demo)
 npx serve public
-# → open http://localhost:3000, use any name + code format PREFIX-XXXX
-
-# Full backend (requires .env — see SETUP.md)
-npm install
-netlify dev
-# → open http://localhost:8888
+# → abre http://localhost:3000 y usa cualquier nombre + código formato PREFIX-XXXX
 ```
 
-See [SETUP.md](SETUP.md) for full configuration instructions.
+Para el sistema completo con backend, consulta [SETUP.md](SETUP.md).
 
 ---
 
-## Environment variables
+## Variables de entorno
 
-Copy `.env.example` to `.env` and fill in your values:
+Copia `.env.example` a `.env` y llena los valores:
 
 ```
 GEMINI_API_KEY=AIza...
 GEMINI_IMAGE_MODEL=gemini-2.5-flash
-GOOGLE_SHEETS_ID=your_sheet_id
-GOOGLE_SERVICE_ACCOUNT_EMAIL=your-account@your-project.iam.gserviceaccount.com
+GOOGLE_SHEETS_ID=tu_id_de_hoja
+GOOGLE_SERVICE_ACCOUNT_EMAIL=tu-cuenta@tu-proyecto.iam.gserviceaccount.com
 GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
+```
+
+El archivo `.env` está en `.gitignore` y **nunca se sube al repositorio**.
+
+---
+
+## Esquema de Google Sheets
+
+La hoja debe llamarse exactamente `Directorio` con estos encabezados en la fila 1:
+
+| Col | Encabezado | Descripción |
+|-----|------------|-------------|
+| A | Codigo | Token único del invitado, p.ej. `PREFIX-X7K9` |
+| B | Nombre | Apodo interno (no se muestra al invitado) |
+| C | Conjunto | Agrupación interna |
+| D | Save_the_date | Uso interno |
+| E | Boletos_Asignados | Máximo de lugares permitidos para este invitado |
+| F | Boletos_Confirmados | Lugares confirmados (lo escribe la app) |
+| G | Nombre_Completo | Nombre capturado en el RSVP (lo escribe la app) |
+| H | Correo | Correo electrónico capturado en el RSVP |
+| I | Teléfono | Teléfono capturado en el RSVP |
+| J | Estatus | `Pendiente` / `Confirmado` / `Declinado` |
+| K | Prioridad | Uso interno |
+| L | Selfie_URL | URL del pixel art en Drive (lo escribe la app) |
+
+Las columnas pueden estar en cualquier orden — la app las mapea por nombre de encabezado. Las variantes con y sin acento se normalizan automáticamente.
+
+---
+
+## Cómo adaptar el proyecto a tu evento
+
+Todos los datos del evento original fueron reemplazados con marcadores entre corchetes para facilitar la personalización:
+
+| Qué cambiar | Dónde |
+|---|---|
+| Nombre, fecha y lugar | `public/index.html` — busca `[Tu Nombre]`, `[Evento]`, `[Fecha]` |
+| Prefijo de códigos (`ALM-`) | `public/index.html` y `public/puerta.html` — busca `ALM-` |
+| Identificador QR (`EVENTO15\|`) | `public/puerta.html` — cambia la constante `QR_PREFIX` por la clave de tu evento; debe coincidir con el prefijo que uses al generar los QR en `index.html` |
+| Paleta de colores | Variables CSS al inicio de `public/index.html` (`:root { --rosa: ... }`) |
+| Tipografías | Tags `<link>` de Google Fonts en el `<head>` de cada página |
+| Carrusel de fotos | Reemplaza `public/img/carrousel/1.png` – `N.png` |
+| Música de fondo | Reemplaza `public/audio/musica.mp3` |
+| Estilo del pixel art | `netlify/functions/pixelart.js` — edita el prompt de Gemini |
+| Diseño del validador de puerta | `public/puerta.html` — encabezado y colores |
+| Links de mesa de regalos | `public/index.html` — reemplaza los `href="#"` con tus URLs reales |
+
+---
+
+## Flujo del invitado
+
+```
+Recibe link + código único
+        ↓
+Ingresa nombre + código → validación en Google Sheets
+        ↓
+Ve la invitación personalizada: carrusel, cuenta regresiva, itinerario
+        ↓
+Se toma una selfie → IA genera su avatar en pixel art
+        ↓
+Confirma asistencia: nombre completo, WhatsApp, correo, número de acompañantes
+        ↓
+Recibe su pase QR (guardado en el navegador, siempre accesible)
+        ↓
+En el evento: personal escanea el QR → ✅ acceso autorizado
 ```
 
 ---
 
-## Google Sheets schema
+## Cómo funciona el validador de puerta
 
-Sheet name must be exactly `Directorio`:
-
-| Col | Header | Description |
-|-----|--------|-------------|
-| A | Codigo | Unique token, e.g. `PREFIX-X7K9` |
-| B | Nombre | Internal nickname (not shown to guest) |
-| C | Conjunto | Internal grouping |
-| D | Save_the_date | Internal use |
-| E | Boletos_Asignados | Maximum seats allowed for this guest |
-| F | Boletos_Confirmados | Seats confirmed by the guest |
-| G | Nombre_Completo | Full name captured on RSVP |
-| H | Correo | Email captured on RSVP |
-| I | Teléfono | Phone captured on RSVP |
-| J | Estatus | `Pendiente` / `Confirmado` / `Declinado` |
-| K | Prioridad | Internal use |
-| L | Selfie_URL | Pixel art image stored as a Drive URL |
+1. El staff abre `/puerta` en su teléfono antes de que lleguen los invitados
+2. La cámara se activa automáticamente — apunta al código QR del invitado
+3. El validador consulta Google Sheets en tiempo real y muestra:
+   - ✅ **Verde** → invitado confirmado, nombre, lugares autorizados y foto en pixel art
+   - ❌ **Rojo** → código no encontrado o invitado que declinó
+   - ⚠️ **Amarillo** → código válido pero sin confirmar asistencia
+4. "Escanear siguiente" reinicia el scanner para el próximo invitado
+5. Búsqueda manual disponible como respaldo si la cámara no está disponible
 
 ---
 
-## Adapting for your event
+## Identidad visual (paleta por defecto)
 
-The main things to change when forking this for your own event:
-
-1. **Event data** — dates, venue, itinerary in `public/index.html` (search for `[Tu Nombre]`, `[Evento]`, `[Fecha]` placeholders)
-2. **Guest codes** — populate your Sheet with `YOUR_PREFIX-XXXX` codes and update the `ALM-` prefix in `index.html` and `puerta.html`
-3. **QR prefix** — search for `EVENTO15|` in `puerta.html` and replace with your own event identifier; update the matching prefix in `index.html` where QR codes are generated
-4. **Photos** — replace `public/img/carrousel/1.png – N.png`
-5. **Music** — replace `public/audio/musica.mp3`
-6. **Color palette** — CSS variables at the top of `index.html` (`:root { --rosa: ... }`)
-7. **Gemini prompt** — in `netlify/functions/pixelart.js`, adjust the pixel art style prompt to match your event aesthetic
-8. **Gift registry links** — in `public/index.html`, replace the `href="#"` placeholders with your actual registry URLs
-
----
-
-## How the door validator works
-
-1. Staff opens `/puerta` on their phone before guests arrive
-2. Camera activates automatically — point at guest's QR code
-3. Validator queries Google Sheets in real time and shows:
-   - ✅ Green card: guest is **Confirmado** — name, seat count, pixel art portrait
-   - ❌ Red card: code not found or guest declined
-4. "Escanear siguiente" resets the scanner for the next guest
-5. Manual code search available as fallback if camera is unavailable
-
----
-
-## Guest flow
-
-1. Receives invite link + unique code via WhatsApp or SMS
-2. Enters name + code → validated against Google Sheets
-3. Sees personalized greeting, photo carousel, countdown, itinerary
-4. Takes a selfie → AI generates pixel art portrait
-5. Confirms attendance with full name, WhatsApp, email and seat count
-6. Receives QR entry pass (stored in browser, accessible anytime)
-
----
-
-## Visual identity (default palette)
-
-| Token | Value | Usage |
+| Variable | Valor | Uso |
 |---|---|---|
-| `--rosa` | `#ff00cc` | Primary — buttons, accents, QR |
-| `--lavanda` | `#c084fc` | Secondary — highlights |
-| `--azul` | `#38bdf8` | Tertiary — links |
-| Background | Canvas 2D animated | Radial blobs + sine waves, reacts to mouse/touch |
-| Cards | Glassmorphism | `rgba(255,255,255,0.88)` + blur |
-| Fonts | Pixelify Sans · VT323 · Share Tech | Display · mono · body |
+| `--rosa` | `#ff00cc` | Principal — botones, acentos, QR |
+| `--lavanda` | `#c084fc` | Secundario — resaltados |
+| `--azul` | `#38bdf8` | Terciario — enlaces |
+| Fondo | Canvas 2D animado | Blobs radiales + ondas sinusoidales, reactivos al mouse/touch |
+| Tarjetas | Glassmorphism | `rgba(255,255,255,0.88)` + blur |
+| Tipografías | Pixelify Sans · VT323 · Share Tech | Display · mono · cuerpo |
 
 ---
 
-## License
+## Licencia
 
-[MIT](LICENSE) — free to use, modify, and distribute. Attribution appreciated but not required.
+[MIT](LICENSE) — libre para usar, modificar y distribuir. Atribución apreciada, no requerida.
